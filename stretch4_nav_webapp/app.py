@@ -314,6 +314,11 @@ def create_app(
             "ui_port": config.get("ui_port", 8080),
             "dongle_connected": dongle_connected(),
             "modes": list_modes(),
+            # The running navigation session's map, so a second browser (or a
+            # reload) opens straight onto that session.
+            "nav_map_name": (
+                ctx.extras.get("nav_map_name") if pm.active_mode == "navigation" else None
+            ),
             **link.status(),
             **pm.status(),
         }
@@ -808,16 +813,20 @@ def create_app(
         if assets.is_dir():
             app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
 
+        # index.html names the hashed bundle, so the browser must revalidate
+        # it or it keeps loading an old UI after a rebuild.
+        no_cache = {"Cache-Control": "no-cache"}
+
         @app.get("/")
         def index():
-            return FileResponse(FRONTEND_DIST / "index.html")
+            return FileResponse(FRONTEND_DIST / "index.html", headers=no_cache)
 
         @app.get("/{full_path:path}")
         def spa_fallback(full_path: str):
             candidate = FRONTEND_DIST / full_path
             if candidate.is_file():
                 return FileResponse(candidate)
-            return FileResponse(FRONTEND_DIST / "index.html")
+            return FileResponse(FRONTEND_DIST / "index.html", headers=no_cache)
 
     return app
 

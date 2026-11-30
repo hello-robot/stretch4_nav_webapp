@@ -299,7 +299,7 @@ export default function MappingPage({
           clickMode="view"
         />
         <CameraPanel rosbridgeUrl={rosbridgeUrl} onError={onError} />
-        <DrivePanel rosbridgeUrl={rosbridgeUrl} disabled={!!robot?.runstop?.engaged} onError={onError} />
+        <DrivePanel rosbridgeUrl={rosbridgeUrl} cmdTopic="/cmd_vel" disabled={!!robot?.runstop?.engaged} onError={onError} />
       </div>
     </>
   );

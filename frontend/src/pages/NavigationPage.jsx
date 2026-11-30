@@ -91,6 +91,7 @@ export default function NavigationPage({
   rosbridgeUrl,
   initialMapName = '',
   navActive = false,
+  activeMapName = '',
   robot,
   onStatusRefresh,
   onError,
@@ -100,7 +101,13 @@ export default function NavigationPage({
 }) {
   const { readiness, refresh, home, stow } = robot;
   const [maps, setMaps] = useState([]);
-  const [mapName, setMapName] = useState(initialMapName);
+  const [mapName, setMapName] = useState(activeMapName || initialMapName);
+
+  // Joining a session started elsewhere (another browser, or before a
+  // reload): select the map it is running on.
+  useEffect(() => {
+    if (navActive && activeMapName) setMapName(activeMapName);
+  }, [navActive, activeMapName]);
   const [useKeepout, setUseKeepout] = useState(false);
   const [useSpeed, setUseSpeed] = useState(false);
   const [clickMode, setClickMode] = useState('view');
