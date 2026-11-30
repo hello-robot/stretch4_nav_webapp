@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, defaultRosbridgeUrl } from './api';
 import MappingPage from './pages/MappingPage';
 import EditMapPage from './pages/EditMapPage';
@@ -122,6 +122,17 @@ export default function App() {
     };
   }, [rosbridgeUrl, connected]);
 
+  // On load, open the page of whatever mode is already running, so every
+  // browser (and a reload) lands on the live session instead of Home.
+  const followedActive = useRef(false);
+  useEffect(() => {
+    if (!status || followedActive.current) return;
+    followedActive.current = true;
+    if (ROBOT_MODES.includes(status.active_mode) && status.robot_connected !== false) {
+      setPage((p) => (p === 'home' ? status.active_mode : p));
+    }
+  }, [status]);
+
   // Nothing on the robot pages works disconnected.
   useEffect(() => {
     if (connected === false && ROBOT_MODES.includes(page)) setPage('home');
@@ -160,8 +171,12 @@ export default function App() {
         await api('/api/modes/edit_map/start', { method: 'POST', body: '{}' });
         setPage('edit_map');
       } else if (modeId === 'navigation') {
-        // Stop any robot mode; user picks a map then presses Start navigation.
-        await api('/api/modes/stop', { method: 'POST', body: '{}' });
+        // Show navigation if already running. Stopping it is the
+        // explicit "Stop mode" button, never a side effect of opening the tab.
+        if (active !== 'navigation') {
+          // Stop any other robot mode; user picks a map then presses Start navigation.
+          await api('/api/modes/stop', { method: 'POST', body: '{}' });
+        }
         setPage('navigation');
       }
       await refreshStatus();
@@ -333,6 +348,7 @@ export default function App() {
             <NavigationPage
               rosbridgeUrl={rosbridgeUrl}
               navActive={status?.active_mode === 'navigation'}
+              activeMapName={status?.nav_map_name || ''}
               robot={robot}
               onStatusRefresh={refreshStatus}
               onError={setError}

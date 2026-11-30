@@ -10,11 +10,9 @@ import rosConnectionManager from '../ros/rosConnectionManager';
  * Twist is sent the moment it is released — or the pointer leaves, the window loses
  * focus, the panel is collapsed, or the robot is runstopped.
  *
- * Twists go to /cmd_vel_nav, so the collision monitor still stops the base in 
- * front of obstacles. Speeds are deliberately gentle; the collision monitor
- * and driver clamp them further.
+ * Twists go to /cmd_vel_nav during navigation and /cmd_vel during mapping.
  */
-const CMD_TOPIC = '/cmd_vel_nav';
+const DEFAULT_CMD_TOPIC = '/cmd_vel_nav';
 const PUBLISH_HZ = 20;
 
 const SPEEDS = {
@@ -33,7 +31,7 @@ const PAD = {
   cw: ['↻', 'Rotate clockwise', 0, 0, -1],
 };
 
-export default function DrivePanel({ rosbridgeUrl, disabled = false, onError }) {
+export default function DrivePanel({ rosbridgeUrl, cmdTopic = DEFAULT_CMD_TOPIC, disabled = false, onError }) {
   const [minimized, setMinimized] = useState(true);
   const [speed, setSpeed] = useState('medium');
   const [active, setActive] = useState(null); // key of the pad button held down
@@ -69,7 +67,7 @@ export default function DrivePanel({ rosbridgeUrl, disabled = false, onError }) 
       .getConnection(rosbridgeUrl)
       .then((ros) => {
         if (cancelled) return;
-        const t = new ROSLIB.Topic({ ros, name: CMD_TOPIC, messageType: 'geometry_msgs/Twist' });
+        const t = new ROSLIB.Topic({ ros, name: cmdTopic, messageType: 'geometry_msgs/Twist' });
         t.advertise();
         topicRef.current = t;
       })
@@ -87,7 +85,7 @@ export default function DrivePanel({ rosbridgeUrl, disabled = false, onError }) 
         }
       }
     };
-  }, [showing, rosbridgeUrl, halt, onError]);
+  }, [showing, rosbridgeUrl, cmdTopic, halt, onError]);
 
   // Never leave the base moving if the user tabs away or the robot is stopped.
   useEffect(() => {
@@ -187,7 +185,9 @@ export default function DrivePanel({ rosbridgeUrl, disabled = false, onError }) 
       <p className="drive-panel__hint">
         {disabled
           ? 'Robot is stopped (runstop) — release it to drive.'
-          : 'Hold a button to move; release to stop. Obstacle stopping stays on.'}
+          : cmdTopic === DEFAULT_CMD_TOPIC
+            ? 'Hold a button to move; release to stop. Obstacle stopping stays on.'
+            : 'Hold a button to move; release to stop. No obstacle stopping while mapping.'}
       </p>
     </div>
   );
